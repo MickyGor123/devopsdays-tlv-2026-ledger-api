@@ -1,0 +1,16 @@
+{
+  "name": "ledger-api",
+  "version": "1.0.0",
+  "description": "NimbusPay ledger API - the sample service for the DevOps Days TLV 2026 trusted-delivery lab",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "mkdir -p reports && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "express": "4.21.2",
+    "minimist": "1.2.8"
+  },
+  "license": "Apache-2.0"
+}

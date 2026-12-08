@@ -1,0 +1,3 @@
+# Public keys of people allowed to sign commits (ssh-keygen allowed_signers format).
+# The pipeline reads THIS file from the PR's BASE branch, so a PR cannot add its own signer.
+# <email> <key-type> <public-key>
