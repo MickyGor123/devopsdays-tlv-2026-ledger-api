@@ -4,10 +4,7 @@
 set -euo pipefail
 OUT="${1:?out.json}"
 mkdir -p "$(dirname "$OUT")"
-# Xray only scans builds it has been told to index. Idempotent; needs the build to be published already.
-jf xr curl -X POST "/api/v1/binMgr/builds?projectKey=${JFROG_CLI_BUILD_PROJECT}" \
-  -H 'Content-Type: application/json' -d "{\"names\":[\"${JFROG_CLI_BUILD_NAME}\"]}" >/dev/null 2>&1 || true
-sleep 5
+# The platform admin indexed this build name for Xray when your project was provisioned (indexing needs admin rights).
 RAW=$(jf build-scan "${JFROG_CLI_BUILD_NAME}" "${JFROG_CLI_BUILD_NUMBER}" --project "${JFROG_CLI_BUILD_PROJECT}" --fail=false --format json 2>/dev/null | sed -n '/^[\[{]/,$p' || true)
 # Fail closed: no scan result is NOT "zero findings".
 [ -n "$RAW" ] || { echo "[security-scan] Xray returned no result" >&2; exit 1; }
