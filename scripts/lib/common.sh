@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Shared helpers for the lab's CI/CD scripts. Source this file; it does not run anything.
+# Environment: PROJECT_KEY must be set (workflow-level `env:` block, value ${{ vars.PROJECT_KEY }}); every script calls lab_names.
 set -euo pipefail
 
 EVIDENCE_BASE="https://nimbuspay.dev/evidence"
 
 log()  { echo "[lab] $*" >&2; }
 die()  { echo "[lab][error] $*" >&2; exit 1; }
-need() { local v; for v in "$@"; do [ -n "${!v:-}" ] || die "missing environment variable: $v"; done; }
+need() {
+  local v
+  for v in "$@"; do
+    [ -n "${!v:-}" ] || die "missing environment variable: $v - set it in the workflow-level or job-level 'env:' block (repo variables are read as \${{ vars.$v }})"
+  done
+}
 
 # Predicate type URI for one of the lab's evidence kinds, e.g. $(ptype build-identity)
 ptype() { echo "${EVIDENCE_BASE}/$1/v1"; }
