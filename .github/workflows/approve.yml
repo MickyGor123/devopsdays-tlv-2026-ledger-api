@@ -1,0 +1,66 @@
+name: Approve release
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Change-ticket reference (optional)
+        required: false
+        default: ''
+
+env:
+  JF_URL: ${{ vars.JF_URL }}
+  PROJECT_KEY: ${{ vars.PROJECT_KEY }}
+  EVIDENCE_KEY_ALIAS: ${{ vars.EVIDENCE_KEY_ALIAS }}
+  IMAGE_NAME: ledger-api
+
+jobs:
+  approve:
+    runs-on: ubuntu-24.04
+    environment: release-approval
+    permissions:
+      contents: read
+    env:
+      JFROG_CLI_SIGNING_KEY: ${{ secrets.JFROG_CLI_SIGNING_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: jfrog/setup-jfrog-cli@v5
+        env:
+          JF_URL: ${{ vars.JF_URL }}
+          JF_ACCESS_TOKEN: ${{ secrets.JF_ACCESS_TOKEN }}
+        with:
+          disable-auto-build-publish: true
+          disable-auto-evidence-collection: true
+      - name: Find the build for main
+        id: probe
+        run: bash scripts/ci/identity.sh
+      - name: Require a built artifact
+        if: steps.probe.outputs.built != 'true'
+        run: |
+          echo "::error::No artifact found for main's content (tree=${{ steps.probe.outputs.tree }}). Merge and promote to main before approving."
+          exit 1
+      - name: Record approval
+        env:
+          APPROVER: ${{ github.actor }}
+          TICKET: ${{ inputs.ticket }}
+          TREE: ${{ steps.probe.outputs.tree }}
+          JFROG_CLI_BUILD_NAME: ${{ steps.probe.outputs.build-name }}
+          JFROG_CLI_BUILD_NUMBER: ${{ steps.probe.outputs.build-number }}
+          JFROG_CLI_BUILD_PROJECT: ${{ vars.PROJECT_KEY }}
+        run: |
+          bash scripts/ci/approval-predicate.sh reports/approval.json
+          bash scripts/ci/attest.sh image "${{ steps.probe.outputs.image-path }}" release-approval reports/approval.json
+      - name: Summary
+        run: |
+          {
+            echo "### Release approval"
+            echo "| | |"; echo "|---|---|"
+            echo "| approver | \`${{ github.actor }}\` |"
+            echo "| ticket | \`${{ inputs.ticket || 'none' }}\` |"
+            echo "| content tree | \`${{ steps.probe.outputs.tree }}\` |"
+            echo "| build | \`${{ steps.probe.outputs.build-name }} / ${{ steps.probe.outputs.build-number }}\` |"
+            echo "| image | \`${{ steps.probe.outputs.image-path }}\` |"
+            echo "| approved at | \`$(date -u +%FT%TZ)\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
