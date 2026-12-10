@@ -59,3 +59,23 @@ deny contains "security-scan: high > 0" if {
 	some e in ev("security-scan")
 	e.predicate.high > 0
 }
+
+# Rule 6 (PROD) - no release-approval evidence at all
+deny contains "no release-approval evidence" if {
+	input.stage == "PROD"
+	count(ev("release-approval")) == 0
+}
+
+# Rule 6 (PROD) - no independent approval (self-approval does not count, but does not block a later independent one)
+any_independent_approval if {
+	some a in ev("release-approval")
+	some b in ev("build-identity")
+	a.predicate.approver != b.predicate.actor
+}
+
+deny contains "no independent release-approval (self-approval does not count)" if {
+	input.stage == "PROD"
+	count(ev("release-approval")) > 0
+	count(ev("build-identity")) > 0
+	not any_independent_approval
+}
