@@ -6,7 +6,7 @@ import rego.v1
 
 build_id_ok := {
 	"kind": "build-identity", "verified": true, "signer": "ci",
-	"predicate": {"signatureVerified": true, "tree": "abc123"},
+	"predicate": {"signatureVerified": true, "tree": "abc123", "actor": "alice"},
 }
 
 unit_test_ok := {
@@ -131,5 +131,62 @@ test_deny_high if {
 			{"kind": "security-scan", "verified": true, "signer": "ci",
 				"predicate": {"critical": 0, "high": 3}},
 		],
+	}
+}
+
+# --- PROD fixtures ---
+
+approval_independent := {
+	"kind": "release-approval", "verified": true, "signer": "ci",
+	"predicate": {"approver": "bob", "ticket": "CHG-001", "tree": "abc123"},
+}
+
+approval_self := {
+	"kind": "release-approval", "verified": true, "signer": "ci",
+	"predicate": {"approver": "alice", "ticket": "CHG-001", "tree": "abc123"},
+}
+
+prod_base_evidence := [build_id_ok, unit_test_ok, scan_ok]
+
+# --- allow: PROD ---
+
+test_allow_prod if {
+	data.lab.gate.allow with input as {
+		"stage": "PROD", "expected_tree": "abc123",
+		"evidence": array.concat(prod_base_evidence, [approval_independent]),
+	}
+}
+
+# self-approval does not block when an independent one is also present
+test_allow_prod_self_plus_independent if {
+	data.lab.gate.allow with input as {
+		"stage": "PROD", "expected_tree": "abc123",
+		"evidence": array.concat(prod_base_evidence, [approval_self, approval_independent]),
+	}
+}
+
+# --- deny: rule 6 (no approval) ---
+
+test_deny_prod_no_approval if {
+	data.lab.gate.deny["no release-approval evidence"] with input as {
+		"stage": "PROD", "expected_tree": "abc123",
+		"evidence": prod_base_evidence,
+	}
+}
+
+# --- deny: rule 6 (self-approval only) ---
+
+test_deny_prod_self_approval_only if {
+	data.lab.gate.deny["no independent release-approval (self-approval does not count)"] with input as {
+		"stage": "PROD", "expected_tree": "abc123",
+		"evidence": array.concat(prod_base_evidence, [approval_self]),
+	}
+}
+
+# self-approval does NOT deny when an independent one is also present
+test_self_approval_does_not_block_independent if {
+	not data.lab.gate.deny["no independent release-approval (self-approval does not count)"] with input as {
+		"stage": "PROD", "expected_tree": "abc123",
+		"evidence": array.concat(prod_base_evidence, [approval_self, approval_independent]),
 	}
 }
