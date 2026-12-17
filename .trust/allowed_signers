@@ -3,3 +3,4 @@
 # <email> <key-type> <public-key>
 attendee@lab ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINMFz4pGPO8Epn0iVOOF2clgZwmM6G/bk/lX5S47Q8gO attendee@lab
 attendee@lab ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPSrGQ282FxHFosy+8fzjFUPa6PGAEZHFQDQpf8ZQuXB attendee@lab
+attendee@lab ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII0g16lMyTAv3weuIsghMws++NUgisDrk8DgF6UqAaKp attendee@lab
