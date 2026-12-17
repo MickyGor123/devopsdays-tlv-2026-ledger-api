@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      image-path: ${{ steps.probe.outputs.image-path }}
     steps:
       - uses: actions/checkout@v5
       - uses: jfrog/setup-jfrog-cli@v5
@@ -70,3 +72,11 @@ jobs:
             echo "| version | \`1.0.${{ steps.probe.outputs.build-number }}\` |"
             echo "| image | \`${{ steps.probe.outputs.image-path }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: promote
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Mock deploy
+        run: bash scripts/mock-cd.sh "${{ needs.promote.outputs.image-path }}" "${{ env.STAGE }}"
